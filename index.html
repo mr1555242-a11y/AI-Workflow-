@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Workflow — Autonomous Atlassian Agent</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --card-2: #192444;
+      --text: #eef2ff;
+      --muted: #9fb0d8;
+      --accent: #4f8cff;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #1b2a56, #11182c);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(79, 140, 255, 0.18);
+      color: #93b8ff;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    p.sub { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat .label { font-size: 11px; color: var(--muted); }
+    .stat .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 15px; }
+    .task-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .task-title { font-size: 14px; font-weight: 600; }
+    .task-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+    }
+    button.done { background: var(--ok); }
+    button:disabled { opacity: 0.65; cursor: default; }
+    .log {
+      background: #090d1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      max-height: 190px;
+      overflow-y: auto;
+      color: #cbd5e1;
+    }
+    .log div { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">Codegeist 2026 • Interactive Prototype</div>
+      <h1>AI Workflow</h1>
+      <p class="sub">Autonomous Atlassian workflow orchestration prototype: Jira triage, Confluence synthesis & risk guardrails.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="label">Friction Saved</div>
+        <div class="val" id="savedVal">0%</div>
+      </div>
+      <div class="stat">
+        <div class="label">Resolved Items</div>
+        <div class="val" id="resolvedVal">0 / 3</div>
+      </div>
+      <div class="stat">
+        <div class="label">Guardrail Status</div>
+        <div class="val" style="color: var(--ok);">ACTIVE</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Autonomous Workflow Queue</h2>
+
+      <div class="task-item">
+        <div>
+          <div class="task-title">Jira Ticket Triage & Priority Sync</div>
+          <div class="task-meta">Detects blocked sprint dependencies & assigns context labels</div>
+        </div>
+        <button id="btn1" onclick="runTask(1, 'Jira Ticket Triage & Priority Sync', 25)">Run Agent</button>
+      </div>
+
+      <div class="task-item">
+        <div>
+          <div class="task-title">Confluence Spec & Decision Synthesis</div>
+          <div class="task-meta">Summarizes architecture docs into actionable sprint tasks</div>
+        </div>
+        <button id="btn2" onclick="runTask(2, 'Confluence Spec & Decision Synthesis', 35)">Run Agent</button>
+      </div>
+
+      <div class="task-item">
+        <div>
+          <div class="task-title">Risk & Dependency Guardrail Check</div>
+          <div class="task-meta">Validates rollback safety & audit log trail before release</div>
+        </div>
+        <button id="btn3" onclick="runTask(3, 'Risk & Dependency Guardrail Check', 40)">Run Agent</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Execution & Audit Log</h2>
+      <div class="log" id="logBox">
+        <div>[SYSTEM] Guardrails & deterministic loop initialized. Ready for judge test.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let saved = 0;
+    let doneCount = 0;
+    const completed = new Set();
+
+    function addLog(msg) {
+      const box = document.getElementById('logBox');
+      const time = new Date().toLocaleTimeString();
+      const row = document.createElement('div');
+      row.textContent = `[${time}] ${msg}`;
+      box.prepend(row);
+    }
+
+    function runTask(id, name, gain) {
+      if (completed.has(id)) return;
+      completed.add(id);
+      doneCount += 1;
+      saved = Math.min(100, saved + gain);
+
+      const btn = document.getElementById('btn' + id);
+      btn.textContent = 'Completed';
+      btn.classList.add('done');
+      btn.disabled = true;
+
+      document.getElementById('savedVal').textContent = saved + '%';
+      document.getElementById('resolvedVal').textContent = `${doneCount} / 3`;
+      addLog(`[AGENT] Executed "${name}" (+${gain}% friction reduction). Audit entry recorded.`);
+    }
+  </script>
+</body>
+</html>
